@@ -83,6 +83,11 @@ rep('</script>\n<script id="v4addon">', '</script>\n<script id="v4addon">')  # c
 last = out.rindex('</script>', 0, out.rindex('</body>') if '</body>' in out else len(out))
 out = out[:last+9] + '\n<script id="v5addon">\n' + addon + '\n</script>' + out[last+9:]
 
+# ---------- 6b) El manifiesto y los iconos deben estar DENTRO de <head>: Chrome/Android ignora los que están en <body>
+#     (por eso el móvil creaba un acceso directo con una «G» gris). Se cierra <head> justo antes del contenido. ----------
+rep('</head><body>\n<title>', '<title>')
+rep('<div class="v4app">', '</head><body>\n<div class="v4app">')
+
 # ---------- 7) Botón «Instalar la app» (icono con el logo ISO-ENVAS en Android/iOS) ----------
 b = out.rindex('</body>')
 out = out[:b] + '<script src="app-instalar.js?v=5"></script>\n' + out[b:]
