@@ -88,9 +88,9 @@ out = out[:last+9] + '\n<script id="v5addon">\n' + addon + '\n</script>' + out[l
 rep('</head><body>\n<title>', '<title>')
 rep('<div class="v4app">', '</head><body>\n<div class="v4app">')
 
-# ---------- 7) Botón «Instalar la app» (icono con el logo ISO-ENVAS en Android/iOS) ----------
+# ---------- 7) Botón «Instalar la app» y «¿Has olvidado la contraseña?» ----------
 b = out.rindex('</body>')
-out = out[:b] + '<script src="app-instalar.js?v=5"></script>\n' + out[b:]
+out = out[:b] + '<script src="app-instalar.js?v=5"></script>\n<script src="app-acceso.js?v=5"></script>\n' + out[b:]
 
 (ROOT / "v5.html").write_text(out, encoding="utf8")
 print("v5.html generado:", len(out), "bytes")
