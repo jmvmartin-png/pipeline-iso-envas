@@ -12,7 +12,7 @@
   function oculto(){ try{ var t = +localStorage.getItem(KEY) || 0; return Date.now() - t < 3*86400000; }catch(e){ return false; } }
   function ocultar(){ try{ localStorage.setItem(KEY, String(Date.now())); }catch(e){} }
   var deferred = null, bar = null;
-  var css = '#isoInstall{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9400;background:#fff;color:#101A2B;border-radius:16px;box-shadow:0 12px 32px rgba(23,46,88,.28);border:1px solid #DBE1EA;padding:12px 12px 12px 12px;display:flex;align-items:center;gap:12px;font-family:"IBM Plex Sans",system-ui,sans-serif;max-width:520px;margin:0 auto;}'+
+  var css = '#isoInstall{position:fixed;left:12px;right:12px;bottom:calc(154px + env(safe-area-inset-bottom,0px));z-index:9400;background:#fff;color:#101A2B;border-radius:16px;box-shadow:0 12px 32px rgba(23,46,88,.28);border:1px solid #DBE1EA;padding:12px 12px 12px 12px;display:flex;align-items:center;gap:12px;font-family:"IBM Plex Sans",system-ui,sans-serif;max-width:520px;margin:0 auto;}'+
     '#isoInstall img{width:52px;height:52px;border-radius:12px;border:1px solid #E3E8F0;flex:none;}'+
     '#isoInstall .t{flex:1;min-width:0;font-size:13.5px;line-height:1.35;}#isoInstall .t b{display:block;font-size:14.5px;color:#172E58;}'+
     '#isoInstall button{all:unset;cursor:pointer;font-weight:700;font-size:14px;border-radius:11px;padding:10px 14px;}'+
