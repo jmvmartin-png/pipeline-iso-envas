@@ -10,6 +10,7 @@ subprocess.run([sys.executable, str(B / "build_v4.py")], check=True)   # v3 + Ho
 out = (ROOT / "v4.html").read_text(encoding="utf8")
 css = (B / "v5_skin.css").read_text(encoding="utf8")
 addon = (B / "v5_addon.js").read_text(encoding="utf8")
+sketch = (B / "v5_sketch.js").read_text(encoding="utf8")   # v5.1: cuaderno de dibujo con páginas ilimitadas
 VER = "5"
 
 def rep(old, new, count=1):
@@ -81,7 +82,28 @@ end_v4 = out.index('</style>', out.index('<style id="v4skin">')) + len('</style>
 out = out[:end_v4] + '\n' + v5block.strip() + out[end_v4:]
 rep('</script>\n<script id="v4addon">', '</script>\n<script id="v4addon">')  # comprobación
 last = out.rindex('</script>', 0, out.rindex('</body>') if '</body>' in out else len(out))
-out = out[:last+9] + '\n<script id="v5addon">\n' + addon + '\n</script>' + out[last+9:]
+out = out[:last+9] + '\n<script id="v5sketch">\n' + sketch + '\n</script>\n<script id="v5addon">\n' + addon + '\n</script>' + out[last+9:]
+
+# ---------- 6a) v5.1 · Dibujar / A mano: páginas ilimitadas (build/v5_sketch.js) ----------
+rep('  function openSketch(onSave){\n',
+    '  function openSketch(onSave){\n    if(window.__v5sketch) return window.__v5sketch(onSave, {toast:toast, svg:svg});\n')
+rep('openSketch(function(blob){ addAtt("dibujo", blob, "dibujo_"+stamp()+".png", "image/png"); });',
+    'openSketch(function(blob,i,n){ addAtt("dibujo", blob, "dibujo_"+stamp()+(n>1?"_p"+(i+1):"")+".png", "image/png"); });')
+# Notas manuscritas (lápiz): sin límite de 20 páginas y paso de página al deslizar al final / principio
+rep('$("v4eAdd").onclick=function(){ if(ED.pages.length>=20){ toast("Máximo 20 páginas por nota."); return; } ED.pages.splice(',
+    '$("v4eAdd").onclick=function(){ ED.pages.splice(')
+rep('  function wireEditor(){\n    var c=$("v4eCanvas"), sc=$("v4eScroll");\n',
+    '  function wireEditor(){\n    var c=$("v4eCanvas"), sc=$("v4eScroll");\n'
+    '    var over=0, overT=0, overLock=0;\n'
+    '    function v4Over(dy){ /* dy<0: el dedo sube. Al final de la página pasa a la siguiente o crea una nueva; al principio vuelve a la anterior */\n'
+    '      if(!ED || Date.now()<overLock) return; var bottom=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2, top=sc.scrollTop<=0;\n'
+    '      if(dy<0 && bottom) over+=-dy; else if(dy>0 && top) over-=dy; else { over=0; return; }\n'
+    '      if(over>110){ over=0; overLock=Date.now()+600; var nueva=ED.pi>=ED.pages.length-1; if(nueva) $("v4eAdd").click(); else $("v4eNext").click(); toast((nueva?"Página nueva · ":"Página ")+(ED.pi+1)+" de "+ED.pages.length); }\n'
+    '      else if(over<-110){ over=0; overLock=Date.now()+600; if(ED.pi>0){ $("v4ePrev").click(); setTimeout(function(){ sc.scrollTop=sc.scrollHeight; },0); } }\n'
+    '    }\n'
+    '    sc.addEventListener("wheel", function(e){ var t=Date.now(); if(t-overT>600) over=0; overT=t; v4Over(-e.deltaY); }, {passive:true});\n')
+rep('if(ED.scrollDrag && e.pointerId===ED.scrollDrag.id){ sc.scrollTop-= (e.clientY-ED.scrollDrag.y);',
+    'if(ED.scrollDrag && e.pointerId===ED.scrollDrag.id){ v4Over(e.clientY-ED.scrollDrag.y); sc.scrollTop-= (e.clientY-ED.scrollDrag.y);')
 
 # ---------- 6b) El manifiesto y los iconos deben estar DENTRO de <head>: Chrome/Android ignora los que están en <body>
 #     (por eso el móvil creaba un acceso directo con una «G» gris). Se cierra <head> justo antes del contenido. ----------
