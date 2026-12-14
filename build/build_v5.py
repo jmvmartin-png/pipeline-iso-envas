@@ -110,6 +110,46 @@ rep('if(ED.scrollDrag && e.pointerId===ED.scrollDrag.id){ sc.scrollTop-= (e.clie
 rep('</head><body>\n<title>', '<title>')
 rep('<div class="v4app">', '</head><body>\n<div class="v4app">')
 
+# ---------- 6c) Sesión (14/12/2026): «Cambiar contraseña» y «Cerrar sesión» a la vista ----------
+#     Antes solo estaban dentro del menú del punto de estado (Más › Ajustes › Registro de cambios…).
+#     Cerrar sesión pasa a ser SOLO en este dispositivo (scope local): el signOut por defecto de Supabase es global
+#     y cerraba también la sesión de la macro de Outlook y la de los demás dispositivos de la misma cuenta.
+rep('o.querySelector("#mOut").onclick = async function(){ await sb.auth.signOut(); location.reload(); };',
+    'o.querySelector("#mOut").onclick = function(){ window.__pipelineAuth.cerrarSesion(); };')
+rep('  function importDialog(){',
+    '  window.__pipelineAuth = {\n'
+    '    cambiarPassword: function(){ if(!sb || !me.email){ alert("Inicia sesión primero."); return; } pwDialog(); },\n'
+    '    cerrarSesion: async function(){\n'
+    '      if(!confirm("¿Cerrar la sesión en este dispositivo?\\n\\nLos demás dispositivos y la macro de Outlook siguen conectados.")) return;\n'
+    '      try{ if(sb) await sb.auth.signOut({scope:"local"}); }catch(e){}\n'
+    '      try{ Object.keys(localStorage).forEach(function(k){ if(/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k); }); }catch(e){}\n'
+    '      location.reload();\n'
+    '    }\n'
+    '  };\n'
+    '  (function(){ var a=document.getElementById("v4sidePw"), b=document.getElementById("v4sideOut");\n'
+    '    if(a) a.onclick=function(){ window.__pipelineAuth.cambiarPassword(); };\n'
+    '    if(b) b.onclick=function(){ window.__pipelineAuth.cerrarSesion(); }; })();\n'
+    '  function importDialog(){')
+rep('<h2 style="font-size:18px;margin:0 0 8px;">Cambiar contraseña</h2>\'+',
+    '<h2 style="font-size:18px;margin:0 0 8px;">Cambiar contraseña</h2>\'+\n'
+    '      \'<p style="font-size:13px;color:#48566A;margin:0 0 12px;">Cuenta: <b>\'+escH(me.email)+\'</b>. Al cambiarla puede cerrarse la sesión en tus otros dispositivos y, si es tecnico@iso-envas.es, en la macro de Outlook: vuelve a entrar en ellos con la contraseña nueva.</p>\'+')
+rep('<button class="btn" type="button" id="v4aData">Registro de cambios, importar, contraseña y salir…</button>',
+    '<button class="btn" type="button" id="v4aPw">Cambiar contraseña</button><button class="btn" type="button" id="v4aOut">Cerrar sesión</button><button class="btn" type="button" id="v4aData">Registro de cambios e importar…</button>')
+rep('$("v4aReload").onclick=function(){ location.reload(); };',
+    '$("v4aReload").onclick=function(){ location.reload(); };\n'
+    '    $("v4aPw").onclick=function(){ if(window.__pipelineAuth) window.__pipelineAuth.cambiarPassword(); };\n'
+    '    $("v4aOut").onclick=function(){ if(window.__pipelineAuth) window.__pipelineAuth.cerrarSesion(); };')
+rep('<div class="v4me"><div class="v4avatar" id="v4avatar">·</div><div style="min-width:0"><b id="v4user">Sin sesión</b><span id="v4userMail"></span></div></div>',
+    '<div class="v4me"><div class="v4avatar" id="v4avatar">·</div><div style="min-width:0"><b id="v4user">Sin sesión</b><span id="v4userMail"></span></div>'
+    '<div class="v4meBtns"><button type="button" id="v4sidePw">Cambiar contraseña</button><button type="button" id="v4sideOut">Cerrar sesión</button></div></div>')
+rep('.v4me span{font-size:11.5px; color:var(--side-ink);}',
+    '.v4me span{font-size:11.5px; color:var(--side-ink);}\n'
+    '.v4me{flex-wrap:wrap;}\n'
+    '.v4meBtns{flex-basis:100%; display:flex; gap:6px;}\n'
+    '.v4meBtns button{flex:1; border:1px solid var(--side-line); background:transparent; color:var(--side-ink-strong); border-radius:8px; padding:7px 6px; font:600 12px/1.2 inherit; cursor:pointer;}\n'
+    '.v4meBtns button:hover{background:var(--side-hover);}\n'
+    '.v4meBtns #v4sideOut{color:#FE6320; border-color:#FE6320;}')
+
 # ---------- 7) Botón «Instalar la app» y «¿Has olvidado la contraseña?» ----------
 b = out.rindex('</body>')
 out = out[:b] + '<script src="app-instalar.js?v=5"></script>\n<script src="app-acceso.js?v=5"></script>\n' + out[b:]
