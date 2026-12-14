@@ -488,6 +488,11 @@ html,body{background:var(--bg);}
 .v4avatar{width:32px; height:32px; border-radius:50%; background:#2D4C86; color:#fff; display:grid; place-items:center; font-weight:600; font-size:12px; flex:none;}
 .v4me b{display:block; color:var(--side-ink-strong); font-size:13px; font-weight:600;}
 .v4me span{font-size:11.5px; color:var(--side-ink);}
+.v4me{flex-wrap:wrap;}
+.v4meBtns{flex-basis:100%; display:flex; gap:6px;}
+.v4meBtns button{flex:1; border:1px solid var(--side-line); background:transparent; color:var(--side-ink-strong); border-radius:8px; padding:7px 6px; font:600 12px/1.2 inherit; cursor:pointer;}
+.v4meBtns button:hover{background:var(--side-hover);}
+.v4meBtns #v4sideOut{color:#FE6320; border-color:#FE6320;}
 /* píldora de estado de datos (la crea el conector de Supabase) */
 button[title^="Estado de los datos"]{left:12px!important; bottom:calc(12px + env(safe-area-inset-bottom,0px))!important; max-width:224px!important; background:var(--side-hover)!important; color:var(--side-ink-strong)!important; border-color:var(--side-line)!important; box-shadow:none!important; font-family:"IBM Plex Sans",system-ui,sans-serif!important;}
 
@@ -946,7 +951,7 @@ a.v5btn{text-decoration:none;}
     <div class="v4grp">Sistema</div>
     <button class="tab" data-tab="ajustes" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Ajustes</span></button>
   </nav>
-  <div class="v4me"><div class="v4avatar" id="v4avatar">·</div><div style="min-width:0"><b id="v4user">Sin sesión</b><span id="v4userMail"></span></div></div>
+  <div class="v4me"><div class="v4avatar" id="v4avatar">·</div><div style="min-width:0"><b id="v4user">Sin sesión</b><span id="v4userMail"></span></div><div class="v4meBtns"><button type="button" id="v4sidePw">Cambiar contraseña</button><button type="button" id="v4sideOut">Cerrar sesión</button></div></div>
 </aside>
 <div class="v4scrim" id="v4sideScrim" hidden></div>
 <nav class="v4bottom" aria-label="Accesos rápidos">
@@ -1480,7 +1485,7 @@ a.v5btn{text-decoration:none;}
         o.querySelector("#mRel").onclick = async function(){ try{ await loadAll(); S.lastErr=""; refreshPill(); hideCard(); }catch(e){ alert("No se pudo recargar: "+errMsg(e)); } };
         o.querySelector("#mImp").onclick = importDialog;
         o.querySelector("#mPw").onclick = pwDialog;
-        o.querySelector("#mOut").onclick = async function(){ await sb.auth.signOut(); location.reload(); };
+        o.querySelector("#mOut").onclick = function(){ window.__pipelineAuth.cerrarSesion(); };
       });
   }
   async function showLog(){
@@ -1495,6 +1500,7 @@ a.v5btn{text-decoration:none;}
   }
   function pwDialog(){
     showCard('<h2 style="font-size:18px;margin:0 0 8px;">Cambiar contraseña</h2>'+
+      '<p style="font-size:13px;color:#48566A;margin:0 0 12px;">Cuenta: <b>'+escH(me.email)+'</b>. Al cambiarla puede cerrarse la sesión en tus otros dispositivos y, si es tecnico@iso-envas.es, en la macro de Outlook: vuelve a entrar en ellos con la contraseña nueva.</p>'+
       '<input id="pw1" type="password" autocomplete="new-password" placeholder="Nueva contraseña (mínimo 8 caracteres)" style="'+INP+'">'+
       '<input id="pw2" type="password" autocomplete="new-password" placeholder="Repite la contraseña" style="'+INP+'">'+
       '<div id="pwE" style="color:#C23B2E;font-size:13px;min-height:18px;margin-bottom:8px;"></div>'+
@@ -1510,6 +1516,18 @@ a.v5btn{text-decoration:none;}
         };
       });
   }
+  window.__pipelineAuth = {
+    cambiarPassword: function(){ if(!sb || !me.email){ alert("Inicia sesión primero."); return; } pwDialog(); },
+    cerrarSesion: async function(){
+      if(!confirm("¿Cerrar la sesión en este dispositivo?\n\nLos demás dispositivos y la macro de Outlook siguen conectados.")) return;
+      try{ if(sb) await sb.auth.signOut({scope:"local"}); }catch(e){}
+      try{ Object.keys(localStorage).forEach(function(k){ if(/^sb-.*-auth-token$/.test(k)) localStorage.removeItem(k); }); }catch(e){}
+      location.reload();
+    }
+  };
+  (function(){ var a=document.getElementById("v4sidePw"), b=document.getElementById("v4sideOut");
+    if(a) a.onclick=function(){ window.__pipelineAuth.cambiarPassword(); };
+    if(b) b.onclick=function(){ window.__pipelineAuth.cerrarSesion(); }; })();
   function importDialog(){
     showCard('<h2 style="font-size:18px;margin:0 0 8px;">Importar datos</h2>'+
       '<p style="font-size:13px;color:#48566A;margin:0 0 12px;">Elige el archivo <b>pipeline_data.json</b>. Solo se <b>añaden</b> los clientes, historial y tareas que aún no existen; no se sobrescribe nada de lo que ya hay en la base de datos.</p>'+
@@ -4445,7 +4463,7 @@ a.v5btn{text-decoration:none;}
     var theme=lsGet("v4_theme","");
     box.innerHTML='<div class="v4g2">'+
       '<div class="v4card"><div class="v4ch">Cuenta y datos</div><div class="v4cb"><p style="margin:0 0 12px;font-size:13.5px">Sesión: <b>'+esc(u.nombre||"—")+'</b> · '+esc(u.email||"")+'</p>'+
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="v4aData">Registro de cambios, importar, contraseña y salir…</button><button class="btn" type="button" id="v4aReload">Recargar la aplicación</button></div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="v4aPw">Cambiar contraseña</button><button class="btn" type="button" id="v4aOut">Cerrar sesión</button><button class="btn" type="button" id="v4aData">Registro de cambios e importar…</button><button class="btn" type="button" id="v4aReload">Recargar la aplicación</button></div>'+
         '<p class="v4empty" style="margin-top:10px">Los datos se guardan en la base de datos compartida (Supabase) y se ven al instante en todos los dispositivos con sesión autorizada.</p></div></div>'+
       '<div class="v4card"><div class="v4ch">Objetivos</div><div class="v4cb"><div class="v4form"><label>Visitas y reuniones por semana<input id="v4aObj" type="number" min="1" max="99" value="'+esc(lsGet("v4_obj_visitas","10"))+'"></label></div><p class="v4empty">Se usa en la tarjeta «Visitas y reuniones de la semana» del Panel.</p></div></div>'+
       '<div class="v4card"><div class="v4ch">Aspecto</div><div class="v4cb"><div class="v4chips" id="v4aTheme">'+[["","Según el sistema"],["light","Claro"],["dark","Oscuro"]].map(function(t){return '<button type="button" class="v4chip'+(theme===t[0]?" on":"")+'" data-t="'+t[0]+'">'+t[1]+'</button>';}).join("")+'</div>'+
@@ -4457,6 +4475,8 @@ a.v5btn{text-decoration:none;}
         '<p class="v4empty">Pipeline ISO-ENVAS · versión 4 (diseño nuevo + notas manuscritas).</p></div></div></div>';
     $("v4aData").onclick=function(){ var b=document.querySelector('button[title^="Estado de los datos"]'); if(b) b.click(); else toast("Inicia sesión para ver estas opciones."); };
     $("v4aReload").onclick=function(){ location.reload(); };
+    $("v4aPw").onclick=function(){ if(window.__pipelineAuth) window.__pipelineAuth.cambiarPassword(); };
+    $("v4aOut").onclick=function(){ if(window.__pipelineAuth) window.__pipelineAuth.cerrarSesion(); };
     $("v4aObj").onchange=function(){ var v=parseInt(this.value,10); if(v>0){ lsSet("v4_obj_visitas",String(v)); toast("Objetivo guardado: "+v+" por semana."); } };
     $("v4aStart").onchange=function(){ lsSet("v4_start",this.value); toast("Guardado."); };
     $("v4aTheme").onclick=function(e){ var b=e.target.closest("[data-t]"); if(!b) return; var t=b.getAttribute("data-t"); lsSet("v4_theme",t); applyTheme(); renderAjustes(); };
